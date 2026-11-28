@@ -84,15 +84,32 @@
         return a;
       }
 
-      fetch('apps.json', { cache: 'no-store' })
-        .then(r => r.json())
-        .then(apps => {
-          grid.textContent = '';
-          for (const app of apps) grid.appendChild(tile(app));
-        })
-        .catch(() => {
-          grid.innerHTML = '<p class="msg">Couldn\'t load the applet list. Check your connection and reopen.</p>';
-        });
+      // Reload the applet list on open, on return from an applet, and whenever
+      // Micro comes back to the foreground. The ?t= value skips GitHub's
+      // ~10 minute cached copy so new applets show up right away.
+      let lastList = null;
+
+      function loadApps() {
+        fetch('apps.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(r => r.json())
+          .then(apps => {
+            const text = JSON.stringify(apps);
+            if (text === lastList) return;
+            lastList = text;
+            grid.textContent = '';
+            for (const app of apps) grid.appendChild(tile(app));
+          })
+          .catch(() => {
+            if (lastList) return;   // keep showing the list we already have
+            grid.innerHTML = '<p class="msg">Couldn\'t load the applet list. Check your connection and reopen.</p>';
+          });
+      }
+
+      loadApps();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') loadApps();
+      });
+      window.addEventListener('pageshow', e => { if (e.persisted) loadApps(); });
     </script>
   </body>
 </html>
