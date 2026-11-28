@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <title>Micro</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Micro" />
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <style>
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #0e1013;
+        color: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        padding: calc(env(safe-area-inset-top) + 28px)
+                 calc(env(safe-area-inset-right) + 22px)
+                 calc(env(safe-area-inset-bottom) + 28px)
+                 calc(env(safe-area-inset-left) + 22px);
+      }
+      h1 { font-size: 34px; margin: 0 0 4px; }
+      .sub { opacity: 0.5; font-size: 15px; margin: 0 0 28px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+        gap: 26px 18px;
+      }
+      a.app {
+        display: flex; flex-direction: column; align-items: center;
+        color: inherit; text-decoration: none;
+        transition: transform 0.12s;
+      }
+      a.app:active { transform: scale(0.92); }
+      .icon {
+        width: 68px; height: 68px; border-radius: 16px;
+        background: #2a2f37 center / cover no-repeat;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 30px; font-weight: 700;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      }
+      .label {
+        margin-top: 8px; font-size: 13px; text-align: center;
+        max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .msg { opacity: 0.6; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Micro</h1>
+      <p class="sub">Two-finger tap in any applet to come back here.</p>
+      <div class="grid" id="grid"><p class="msg">Loading…</p></div>
+    </main>
+    <script>
+      const grid = document.getElementById('grid');
+
+      function tile(app) {
+        const a = document.createElement('a');
+        a.className = 'app';
+        a.href = app.path;
+        const icon = document.createElement('div');
+        icon.className = 'icon';
+        icon.textContent = app.name.charAt(0).toUpperCase();
+        const hue = [...app.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+        icon.style.backgroundColor = `hsl(${hue}, 45%, 38%)`;
+        // Use the applet's own home-screen icon if it has one.
+        const img = new Image();
+        img.onload = () => {
+          icon.textContent = '';
+          icon.style.backgroundImage = `url("${img.src}")`;
+        };
+        img.src = app.icon || app.path + 'apple-touch-icon.png';
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = app.name;
+        a.append(icon, label);
+        return a;
+      }
+
+      fetch('apps.json', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(apps => {
+          grid.textContent = '';
+          for (const app of apps) grid.appendChild(tile(app));
+        })
+        .catch(() => {
+          grid.innerHTML = '<p class="msg">Couldn\'t load the applet list. Check your connection and reopen.</p>';
+        });
+    </script>
+  </body>
+</html>

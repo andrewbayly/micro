@@ -1,0 +1,4 @@
+[
+  { "name": "Blobs", "path": "blobs/" },
+  { "name": "Hello", "path": "hello/" }
+]
