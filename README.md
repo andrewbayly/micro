@@ -170,6 +170,7 @@ These come from things that actually went wrong on the iPhone.
 
 | Folder   | What it is |
 |----------|------------|
+| `tiles/` | Andrew's aperiodic pair of convex polygons (a pentagon and a heptagon, from Tile(299,240)), drawn lazily from the hat substitution system so it can be dragged millions of tiles in any direction. Pinch to zoom, tap to show parent tiles. Uses hatviz (BSD, Craig S. Kaplan) in `tiles/hatviz.js`. |
 | `blobs/` | Soft-body blobs with faces. Tilt to pour them around, drag to fling, tap empty space to add one, double-tap to pop. A good reference for canvas, physics, tilt, safe areas and touch. |
 | `tilt-maze/` | Tilt to roll a ball through a generated maze into the gold hole. Levels get bigger; from level 4, trap holes send you back to the start. Best times saved per level. |
 | `hello/` | Hello world. Tap to change colours. The minimal example. |

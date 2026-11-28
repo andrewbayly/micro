@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <title>Tiles</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tiles" />
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <style>
+      html, body {
+        margin: 0; height: 100%;
+        background: #111418; color: #fff;
+        overflow: hidden; touch-action: none;
+        -webkit-user-select: none; user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      }
+      canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+      #hint {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        top: calc(env(safe-area-inset-top) + 14px);
+        padding: 12px 16px; border-radius: 16px;
+        background: rgba(10, 12, 16, 0.72);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        font-size: 14px; line-height: 1.45; text-align: center;
+        pointer-events: none; transition: opacity 0.8s; white-space: nowrap;
+      }
+      #hint b { font-size: 16px; }
+      .key { display: inline-flex; align-items: center; gap: 5px; margin: 6px 6px 0; }
+      .sw { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+      #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+             padding: 30px; text-align: center; font-size: 16px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="hint">
+      <b>Two convex polygons, aperiodic</b><br>
+      Drag to explore · pinch to zoom · tap for parent tiles<br>
+      <span class="key"><span class="sw" style="background:#2f9e5c"></span>T₀</span>
+      <span class="key"><span class="sw" style="background:#8fdb9e"></span>T̄₀</span>
+      <span class="key"><span class="sw" style="background:#2f6cc9"></span>T₁</span>
+      <span class="key"><span class="sw" style="background:#93bdf2"></span>T̄₁</span>
+    </div>
+    <div id="err"></div>
+    <script src="hatviz.js"></script>
+    <script src="tiling.js"></script>
+    <script src="tiles.js"></script>
+    <script src="../home.js"></script>
+  </body>
+</html>
