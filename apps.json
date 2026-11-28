@@ -1,4 +1,5 @@
 [
+  { "name": "Tilt Maze", "path": "tilt-maze/" },
   { "name": "Blobs", "path": "blobs/" },
   { "name": "Hello", "path": "hello/" }
 ]

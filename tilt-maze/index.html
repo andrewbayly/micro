@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <title>Tilt Maze</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tilt Maze" />
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <style>
+      html, body {
+        margin: 0; height: 100%;
+        background: #111418; color: #fff;
+        overflow: hidden; touch-action: none;
+        -webkit-user-select: none; user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      }
+      canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
+      #safe-probe {
+        position: fixed; inset: 0; visibility: hidden; pointer-events: none;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      .overlay {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        background: rgba(10, 12, 16, 0.86);
+        text-align: center;
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      }
+      .overlay h1 { font-size: 13vmin; margin: 0 0 2vh; }
+      .overlay p { opacity: 0.75; font-size: max(16px, 4.5vmin); margin: 0.8vh 8vw; }
+      .overlay .go {
+        margin-top: 4vh; padding: 3.2vmin 9vmin;
+        border-radius: 99px; background: #ffd166; color: #111;
+        font-weight: 700; font-size: max(20px, 6vmin);
+      }
+      .hidden { display: none; }
+      #hud {
+        position: fixed; left: 0; right: 0;
+        top: env(safe-area-inset-top);
+        padding: 0 calc(env(safe-area-inset-right) + 16px) 0 calc(env(safe-area-inset-left) + 16px);
+        height: 52px; box-sizing: border-box;
+        display: flex; align-items: center; justify-content: space-between;
+        font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      #hud .dim { opacity: 0.55; font-weight: 500; }
+      #restart {
+        pointer-events: auto;
+        width: 46px; height: 46px; border-radius: 23px;
+        background: rgba(255,255,255,0.1);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px;
+      }
+      #restart:active { background: rgba(255,255,255,0.25); }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="safe-probe"></div>
+
+    <div id="hud">
+      <div><span id="lvl">Level 1</span> <span class="dim" id="best"></span></div>
+      <div id="time">0.0s</div>
+      <div id="restart" aria-label="Restart level">↺</div>
+    </div>
+
+    <div id="start" class="overlay">
+      <h1>Tilt Maze</h1>
+      <p>Tilt your phone to roll the ball into the gold hole.</p>
+      <p>From level 4, dark holes send you back to the start.</p>
+      <div class="go" id="go">Tap to start</div>
+    </div>
+
+    <div id="win" class="overlay hidden">
+      <h1 id="win-title">Level 1!</h1>
+      <p id="win-time"></p>
+      <p id="win-best"></p>
+      <div class="go">Next level</div>
+    </div>
+
+    <script src="maze.js"></script>
+    <script src="../home.js"></script>
+  </body>
+</html>
