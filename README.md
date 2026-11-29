@@ -74,10 +74,18 @@ These come from things that actually went wrong on the iPhone.
   `env(safe-area-inset-*)`. For a canvas, read the insets from a hidden
   probe element (see the template) and use them as the play-area bounds.
 - **Measure the screen defensively.** In home-screen mode iOS can report a
-  viewport taller than what's visible. Size a full-screen canvas from the
-  *smallest* of `canvas.getBoundingClientRect()`, `innerWidth/innerHeight`,
-  `document.documentElement.clientHeight` and `visualViewport`, and listen
-  for `visualViewport` resize as well as window resize.
+  viewport taller than what's visible, so take the *smallest* of
+  `innerWidth/innerHeight`, `document.documentElement.clientHeight` and
+  `visualViewport` (the template's `screenBox()` does this).
+- **Size a canvas from the window, never from the canvas itself.** After a
+  rotation iOS can still report the canvas at its old size, so measuring it
+  gives a stretched, wrong drawing in landscape. Set the canvas's CSS size
+  (`canvas.style.width/height` in px) and its buffer (`canvas.width/height`
+  times `devicePixelRatio`) from the window measurement so they always agree.
+- **Handle rotation.** Listen for `resize`, `orientationchange` and
+  `visualViewport` resize, and measure again at about 100, 300 and 700 ms
+  afterwards, because iOS settles on the new size late. `tiles/tiles.js` has
+  a working `resize()` / `resizeSoon()` pair.
 - **Don't use two-finger taps** inside an applet. That gesture belongs to
   `home.js`. Pinches and two-finger drags are fine. A quick two-finger tap
   is the only thing that goes home.
