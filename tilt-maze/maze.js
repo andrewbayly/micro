@@ -68,18 +68,21 @@ function screenBox() {
 // The maze for a level, in canonical (portrait) grid coordinates. It only
 // depends on the level and the screen's overall proportions, never on which
 // way the phone is held.
-let canon = null;   // { key, cols, rows, cells, goal, traps: [cell] }
+let canon = null;   // { lvl, cols, rows, cells, goal, traps: [cell] }
 
 function canonicalMaze(lvl) {
-  const box = screenBox();
-  const L = Math.max(box.width, box.height), S = Math.min(box.width, box.height);
+  // One maze per level: once a level's grid is chosen it never changes, so
+  // rotating (or iOS reporting slightly different sizes) can't alter it.
+  if (canon && canon.lvl === lvl) return canon;
+  // Shape from the phone's physical screen (screen.width/height don't change
+  // with how the phone is held on iOS; take max/min elsewhere to be safe).
+  const sw = screen.width || W, sh = screen.height || H;
+  const L = Math.max(sw, sh), S = Math.min(sw, sh);
   // Short side grows with the level; long side follows the screen shape.
   // Capped so cells (and the ball) stay big enough to see on a phone.
   const cols = Math.min(4 + Math.round(lvl * 0.75), 10);
-  const ratio = Math.min(2.4, Math.max(1, (L - HUD_H - 40) / Math.max(1, S - 20)));
+  const ratio = Math.min(2.4, Math.max(1, (L - HUD_H - 60) / Math.max(1, S - 20)));
   const rows = Math.max(cols, Math.round(cols * ratio));
-  const key = lvl + ':' + cols + 'x' + rows;
-  if (canon && canon.key === key) return canon;
 
   // Cell walls: bit 1 = north, 2 = east, 4 = south, 8 = west.
   const rand = rng(lvl * 7919 + cols * 131 + rows);
@@ -135,7 +138,7 @@ function canonicalMaze(lvl) {
     traps.push(...ends.slice(0, want));
   }
 
-  canon = { key, cols, rows, cells, goal, traps };
+  canon = { lvl, cols, rows, cells, goal, traps };
   return canon;
 }
 
