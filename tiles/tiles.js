@@ -57,16 +57,30 @@
 
   function resize() {
     DPR = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
+    // Measure the window, not the canvas: after a rotation iOS can still
+    // report the canvas at its old size. Then size the canvas to match
+    // exactly, so the drawing buffer and the on-screen size always agree.
     const vv = window.visualViewport;
-    W = Math.min(rect.width, window.innerWidth, vv ? vv.width : Infinity);
-    H = Math.min(rect.height, window.innerHeight, document.documentElement.clientHeight || Infinity, vv ? vv.height : Infinity);
-    canvas.width = Math.round(rect.width * DPR);
-    canvas.height = Math.round(rect.height * DPR);
+    const w = Math.min(window.innerWidth, vv ? vv.width : Infinity);
+    const h = Math.min(window.innerHeight, document.documentElement.clientHeight || Infinity,
+                       vv ? vv.height : Infinity);
+    if (!(w > 0 && h > 0)) return;
+    W = w; H = h;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
     if (cam.z === 1) cam.z = Math.min(W, H) / (TILE * 4.5);
     const lim = zoomLimits();
     cam.z = Math.max(lim.min, Math.min(lim.max, cam.z));
     dirty = true;
+  }
+
+  // Rotation: iOS settles on the new size a little after the event fires,
+  // so measure again a few times.
+  function resizeSoon() {
+    resize();
+    for (const ms of [100, 300, 700]) setTimeout(resize, ms);
   }
 
   // ---------- drawing ----------
@@ -248,8 +262,9 @@
   }
 
   resize();
-  window.addEventListener('resize', resize);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+  window.addEventListener('resize', resizeSoon);
+  window.addEventListener('orientationchange', resizeSoon);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeSoon);
   requestAnimationFrame(frame);
 
   // For testing: expose the camera.
