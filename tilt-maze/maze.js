@@ -1,6 +1,8 @@
 // Tilt Maze: roll a ball through a generated maze by tilting the phone.
 // Each level is a perfect maze (recursive backtracker) built from a seed, so
-// a level is the same every time you play it at the same screen shape.
+// a level is the same every time you play it. The maze is generated in a
+// portrait-shaped grid and turned 90 degrees in landscape, so rotating the
+// phone shows the same maze and keeps the ball where it was.
 // From level 4 there are trap holes in dead ends that send you back to start.
 
 const canvas = document.getElementById('c');
@@ -46,10 +48,11 @@ function rng(seed) {   // small seeded PRNG
 }
 
 function screenBox() {
-  const rect = canvas.getBoundingClientRect();
+  // Measure the window, not the canvas: after a rotation iOS can still
+  // report the canvas at its old size.
   const vv = window.visualViewport;
-  const w = Math.min(rect.width || Infinity, window.innerWidth, vv ? vv.width : Infinity);
-  const h = Math.min(rect.height || Infinity, window.innerHeight,
+  const w = Math.min(window.innerWidth, vv ? vv.width : Infinity);
+  const h = Math.min(window.innerHeight,
                      document.documentElement.clientHeight || Infinity,
                      vv ? vv.height : Infinity);
   const cs = getComputedStyle(document.getElementById('safe-probe'));
@@ -62,23 +65,21 @@ function screenBox() {
   };
 }
 
-function buildMaze(lvl) {
-  const box = screenBox();
-  const pad = 10;
-  const ax = box.left + pad, ay = box.top + HUD_H + 4;
-  const aw = W - box.left - box.right - pad * 2;
-  const ah = H - ay - box.bottom - pad;
+// The maze for a level, in canonical (portrait) grid coordinates. It only
+// depends on the level and the screen's overall proportions, never on which
+// way the phone is held.
+let canon = null;   // { key, cols, rows, cells, goal, traps: [cell] }
 
+function canonicalMaze(lvl) {
+  const box = screenBox();
+  const L = Math.max(box.width, box.height), S = Math.min(box.width, box.height);
   // Short side grows with the level; long side follows the screen shape.
   // Capped so cells (and the ball) stay big enough to see on a phone.
-  const short = Math.min(4 + Math.round(lvl * 0.75), 10);
-  let cols, rows;
-  const ratio = Math.min(2.4, Math.max(aw, ah) / Math.min(aw, ah));
-  const long = Math.round(short * ratio);
-  if (aw <= ah) { cols = short; rows = long; } else { rows = short; cols = long; }
-  const s = Math.floor(Math.min(aw / cols, ah / rows));
-  const ox = Math.round(ax + (aw - s * cols) / 2);
-  const oy = Math.round(ay + (ah - s * rows) / 2);
+  const cols = Math.min(4 + Math.round(lvl * 0.75), 10);
+  const ratio = Math.min(2.4, Math.max(1, (L - HUD_H - 40) / Math.max(1, S - 20)));
+  const rows = Math.max(cols, Math.round(cols * ratio));
+  const key = lvl + ':' + cols + 'x' + rows;
+  if (canon && canon.key === key) return canon;
 
   // Cell walls: bit 1 = north, 2 = east, 4 = south, 8 = west.
   const rand = rng(lvl * 7919 + cols * 131 + rows);
@@ -131,10 +132,55 @@ function buildMaze(lvl) {
       if (open === 1 && !onPath.has(i) && dist[i] > 2) ends.push(i);
     }
     for (let i = ends.length - 1; i > 0; i--) { const j = (rand() * (i + 1)) | 0; [ends[i], ends[j]] = [ends[j], ends[i]]; }
-    for (const c of ends.slice(0, want)) traps.push(cellCenter(c));
+    traps.push(...ends.slice(0, want));
   }
 
-  function cellCenter(c) { return { x: ox + (c % cols + 0.5) * s, y: oy + (((c / cols) | 0) + 0.5) * s }; }
+  canon = { key, cols, rows, cells, goal, traps };
+  return canon;
+}
+
+// Lay the canonical maze out on the current screen: as-is in portrait,
+// turned a quarter turn in landscape (the way the phone was turned, so the
+// maze keeps its place relative to the phone).
+function buildMaze(lvl) {
+  const cm = canonicalMaze(lvl);
+  const C = cm.cols, R = cm.rows;
+  const box = screenBox();
+  const pad = 10;
+  const ax = box.left + pad, ay = box.top + HUD_H + 4;
+  const aw = W - box.left - box.right - pad * 2;
+  const ah = H - ay - box.bottom - pad;
+
+  // turn: 0 = portrait, 1 = maze turned clockwise, -1 = counter-clockwise.
+  let turn = 0;
+  if (aw > ah) {
+    const a = ((screenAngle() % 360) + 360) % 360;
+    turn = a === 270 ? 1 : -1;
+  }
+  const cols = turn ? R : C, rows = turn ? C : R;
+  const s = Math.floor(Math.min(aw / cols, ah / rows));
+  const ox = Math.round(ax + (aw - s * cols) / 2);
+  const oy = Math.round(ay + (ah - s * rows) / 2);
+
+  // Canonical (u, v) in cell units <-> screen (X, Y) in cell units.
+  const toScreen = (u, v) => (turn === 1 ? [R - v, u] : turn === -1 ? [v, C - u] : [u, v]);
+  const toCanonUV = (X, Y) => (turn === 1 ? [Y, R - X] : turn === -1 ? [C - Y, X] : [X, Y]);
+  const fromCanon = (u, v) => { const [X, Y] = toScreen(u, v); return { x: ox + X * s, y: oy + Y * s }; };
+  const toCanon = (x, y) => toCanonUV((x - ox) / s, (y - oy) / s);
+  // Velocity / direction vectors, in cell units.
+  const vecToCanon = (dx, dy) => (turn === 1 ? [dy, -dx] : turn === -1 ? [-dy, dx] : [dx, dy]);
+  const vecFromCanon = (du, dv) => (turn === 1 ? [-dv, du] : turn === -1 ? [dv, -du] : [du, dv]);
+  const cellCenter = (c) => fromCanon((c % C) + 0.5, ((c / C) | 0) + 0.5);
+
+  // Screen cells with their wall bits turned to match.
+  const cells = new Array(cols * rows);
+  for (let c = 0; c < C * R; c++) {
+    const [X, Y] = toScreen((c % C) + 0.5, ((c / C) | 0) + 0.5);
+    let b = cm.cells[c];
+    if (turn === 1) b = ((b << 1) | (b >> 3)) & 15;        // N->E->S->W
+    else if (turn === -1) b = ((b >> 1) | (b << 3)) & 15;  // N->W->S->E
+    cells[Math.floor(Y) * cols + Math.floor(X)] = b;
+  }
 
   // Wall rectangles. Each cell owns its north and west walls; the outer
   // south and east edges are added at the end.
@@ -152,7 +198,11 @@ function buildMaze(lvl) {
   for (let cx = 0; cx < cols; cx++) hWall(cx, rows);
   for (let cy = 0; cy < rows; cy++) vWall(cols, cy);
 
-  return { cols, rows, s, t, ox, oy, walls, start: cellCenter(0), goal: cellCenter(goal), traps };
+  return {
+    cols, rows, s, t, ox, oy, walls, turn,
+    start: cellCenter(0), goal: cellCenter(cm.goal), traps: cm.traps.map(cellCenter),
+    fromCanon, toCanon, vecToCanon, vecFromCanon,
+  };
 }
 
 // ---------- Level flow ----------
@@ -433,12 +483,34 @@ function resize() {
   DPR = window.devicePixelRatio || 1;
   const box = screenBox();
   const nw = box.width, nh = box.height;
+  if (!(nw > 0 && nh > 0)) return;
   if (nw === W && nh === H && maze) return;
   W = nw; H = nh;
+  // Size the canvas from the window measurement so its buffer and its
+  // on-screen size always agree.
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
   canvas.width = Math.round(W * DPR);
   canvas.height = Math.round(H * DPR);
-  // A new screen shape means a new grid; restart the current level on it.
-  startLevel();
+  if (!maze) { startLevel(); return; }
+
+  // Same level, new layout: carry the ball (and any fall) across.
+  const old = maze;
+  const [bu, bv] = old.toCanon(ball.x, ball.y);
+  const [vu, vv] = old.vecToCanon(ball.vx / old.s, ball.vy / old.s);
+  const f = fall ? old.toCanon(fall.x, fall.y) : null;
+  maze = buildMaze(level);
+  const p = maze.fromCanon(bu, bv);
+  const [vx, vy] = maze.vecFromCanon(vu, vv);
+  ball = { x: p.x, y: p.y, vx: vx * maze.s, vy: vy * maze.s, r: maze.s * 0.27 };
+  if (fall) { const fp = maze.fromCanon(f[0], f[1]); fall.x = fp.x; fall.y = fp.y; }
+}
+
+// Rotation: iOS settles on the new size a little after the event fires,
+// so measure again a few times.
+function resizeSoon() {
+  resize();
+  for (const ms of [100, 300, 700]) setTimeout(resize, ms);
 }
 
 let last = 0;
@@ -453,8 +525,9 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
-window.addEventListener('resize', resize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeSoon);
+window.addEventListener('resize', resizeSoon);
+window.addEventListener('orientationchange', resizeSoon);
 resize();
 requestAnimationFrame(frame);
 if (level > 1) document.getElementById('go').textContent = 'Continue · Level ' + level;
