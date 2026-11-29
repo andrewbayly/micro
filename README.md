@@ -21,6 +21,12 @@ install step per applet.
 - The launcher reloads `apps.json` (with a cache-busting `?t=` query) when it
   opens, when you return from an applet, and when Micro comes back to the
   foreground. New applets appear about a minute after a push.
+- `sw.js` is a service worker (registered by the launcher and by `home.js`).
+  It is **network first**: every file under `/micro/` is fetched fresh from
+  GitHub, skipping the phone's HTTP cache, so a push shows up as soon as
+  GitHub Pages publishes it. Each fresh copy is saved and used when there's
+  no signal (or after 4 s of waiting). Each launcher visit also saves every
+  applet in `apps.json` for offline use (at most every 10 minutes).
 - There is no build step. Everything is plain static files served as-is from
   the `main` branch.
 
@@ -29,6 +35,7 @@ micro/
 ├── index.html            launcher
 ├── apps.json             list of applets shown in the launcher
 ├── home.js               shared two-finger-tap-to-go-home script
+├── sw.js                 service worker: fresh files online, saved copies offline
 ├── apple-touch-icon.png  launcher's home-screen icon
 └── <applet>/             one folder per applet
     ├── index.html
@@ -99,6 +106,11 @@ These come from things that actually went wrong on the iPhone.
   is shared. Use keys like `<name>.highscore`.
 - **Expect to be restarted.** Leaving an applet unloads it, and iOS may
   relaunch Micro at the launcher. Save anything worth keeping.
+- **Work offline.** The service worker saves an applet's `index.html` plus
+  every same-folder file it names in a `src="..."` or `href="..."`
+  attribute. Files loaded any other way (from JavaScript) are saved the
+  first time they're used online. Cache keys ignore query strings, so don't
+  use `?` to tell two different files apart.
 - **Only original code.** Don't copy someone else's code into this public
   repo unless its license allows it. If the user asks to "port" something
   with no license, write an original version in the same spirit and say so.

@@ -106,6 +106,14 @@
       }
 
       loadApps();
+
+      // Micro's service worker: newest files when online, saved copies
+      // offline. Each launcher visit also asks it to save every applet.
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready)
+          .then((reg) => { if (reg.active) reg.active.postMessage('warm'); })
+          .catch(() => {});
+      }
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') loadApps();
       });

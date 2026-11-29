@@ -74,5 +74,10 @@
     }
   } catch (err) { /* storage unavailable: skip the hint */ }
 
+  // Micro's service worker: newest files when online, saved copies offline.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(launcherUrl + 'sw.js', { scope: launcherUrl }).catch(() => {});
+  }
+
   window.microHome = goHome;
 })();
